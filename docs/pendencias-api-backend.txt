@@ -1,5 +1,5 @@
 SHOPPING FORTALEZA - PENDENCIAS PARA A EQUIPA DO BACKEND
-Verificacao: 13/09/2026
+Verificacao: 17/12/2026 (contrato com 126 operacoes)
 Contrato: https://api.appshoppingfortaleza.ao/api-docs
 Aplicacoes: sf-admin (administradores e lojistas) e sf-mobile (clientes).
 
@@ -19,18 +19,18 @@ PRIORIDADE 1 - DESBLOQUEAR FUNCIONALIDADES
   mais de 7 dias ausente e nunca ter resgatado pontos.
 - Devolver estimativa de alcance e resultados de envio, distinguindo pedido
   aceite, entrega confirmada quando disponivel, abertura e falha.
-- Registar/atualizar/remover o Expo Push Token por dispositivo, associado ao
-  utilizador autenticado; suportar varios dispositivos e invalidar tokens expirados.
+- O registo de dispositivos ja existe (POST /api/devices e DELETE
+  /api/devices/{deviceId}). Falta documentar como os tokens expirados/invalidos
+  sao detetados e removidos depois de um envio falhado.
 - Guardar as notificacoes enviadas no historico consultado pela app.
 - Respeitar preferencias, limites de frequencia, horario e evitar envios duplicados.
 
 2. GESTAO DE RECOMPENSAS
-- Ja existe GET /api/admin/loyalty/rewards. Faltam operacoes administrativas
-  de criacao, edicao, ativacao/desativacao e envio/substituicao da imagem.
-- Incluir nome, descricao, custo em pontos, categoria, loja quando aplicavel,
-  estado, imagem, validade e stock limitado ou ilimitado.
-- Devolver stock disponivel, total de resgates e contagens por estado.
-- Documentar categorias, estados e significado de stock zero/ausente/ilimitado.
+- O CRUD administrativo ja existe: POST/PUT /api/admin/loyalty/rewards,
+  PATCH .../activate e .../deactivate, PUT .../{id}/image. Nao e preciso recria-lo.
+- RewardResponse ainda nao devolve total de resgates nem contagens por estado.
+- Documentar os valores aceites em type e status e o significado de stock
+  zero/ausente/ilimitado.
 - Garantir stock e saldo consistentes quando varios clientes resgatam em simultaneo.
 
 3. DEFINICOES GLOBAIS
@@ -78,6 +78,21 @@ PRIORIDADE 2 - COMPLETAR OS DADOS E FLUXOS DAS TELAS
 - ContentResponse tem video, mas nao imagem: disponibilizar upload/substituicao
   de imagem e respetiva referencia publica para as novidades da app.
 - Disponibilizar gestao e ordenacao de categorias em destaque.
+- NOVIDADES (novo em dez/2026): ja existem o CRUD administrativo
+  (/api/admin/novidades), a imagem (PUT/DELETE /api/admin/novidades/{id}/imagem)
+  e a parte publica (GET /api/public/novidades, /{id} e /{id}/imagem, com imagemUrl).
+  Falta:
+  * documentar que novidades a rota publica devolve (todas ou so as em vigor?)
+    e a ordem por omissao;
+  * data de fim (ou de expiracao) para a novidade deixar de aparecer sozinha;
+    hoje so existe horario;
+  * a resposta do admin (Novidade) nao indica se ha imagem nem o seu endereco,
+    por isso o painel nao consegue mostrar a imagem atual ao editar;
+  * GET /api/public/novidades/{id}/imagem esta documentada como application/hal+json;
+    deve declarar o tipo de imagem (image/jpeg, image/png...);
+  * dar ao schema do pedido um nome proprio (hoje chama-se apenas "Request").
+- Com as Novidades numa entidade propria, /api/public/content passa a ser so
+  das promocoes dos lojistas (Trends). Confirmar esta divisao.
 - O carrossel ja possui CRUD e imagens; nao e necessario recriar essas rotas.
 
 8. PERFIL, 2FA E SESSOES
@@ -92,6 +107,8 @@ PRIORIDADE 2 - COMPLETAR OS DADOS E FLUXOS DAS TELAS
 9. VINCULO LOJISTA-LOJA
 - A associacao ja existe em POST /api/admin/stores/{storeId}/users e a criacao
   de utilizador aceita storeId. Nao e preciso criar outra rota de associacao.
+- Ja existe GET /api/store/purchases/stores, que lista as lojas ativas do lojista
+  autenticado.
 - Documentar o retorno da funcao e loja vinculada no login/perfil. UserResponse
   do perfil ainda nao declara esses campos e a resposta de login e generica.
 - Permitir consultar a associacao atual na gestao administrativa.
@@ -118,8 +135,6 @@ COMPLEMENTOS PARA O PROJETO
   exportacao global de dados, que precisa de suporte proprio do backend.
 
 11. DADOS PESSOAIS E OPERACOES DE RISCO
-- Disponibilizar pedido de eliminacao da propria conta pelo cliente, com
-  confirmacao de identidade e regras de retencao/anonimizacao definidas.
 - Disponibilizar exportacao global de dados apenas para administradores autorizados.
 - A reposicao global dos pontos aparece no modelo, mas deve depender de aprovacao
   do negocio, reautenticacao, confirmacao reforcada e auditoria antes de ser ativada.
@@ -141,6 +156,12 @@ O QUE JA EXISTE E NAO DEVE SER PEDIDO COMO NOVO
 - Edicao de perfil, fotografia e recuperacao de palavra-passe por codigo.
 - Consulta e marcacao de notificacoes como lidas.
 - CRUD de lojas, eventos, carrossel e conteudos de loja.
+- CRUD administrativo de recompensas (incluindo imagem e ativacao/desativacao).
+- Novidades: CRUD administrativo, imagem e rotas publicas (ver ponto 7).
+- Registo e remocao de dispositivos para push (POST/DELETE /api/devices).
+- Eliminacao da propria conta pelo cliente (DELETE /api/auth/account), com
+  palavra-passe, confirmacao e TOTP quando ativo, e anonimizacao dos dados.
+- Lojas do lojista autenticado (GET /api/store/purchases/stores).
 
 ENTREGA ESPERADA DA EQUIPA DO BACKEND
 - Atualizar OpenAPI com rotas, permissoes por funcao, campos obrigatorios,
