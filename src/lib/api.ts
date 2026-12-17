@@ -196,6 +196,30 @@ type EventPageResponse = {
   totalPages?: number;
 };
 
+export type Novidade = {
+  id?: number;
+  titulo?: string;
+  descricao?: string;
+  /** Data e hora da novidade (ISO 8601). */
+  horario?: string;
+  link?: string;
+};
+
+export type NovidadeRequest = {
+  titulo: string;
+  descricao: string;
+  horario: string;
+  link?: string;
+};
+
+type NovidadePageResponse = {
+  content?: Novidade[];
+  number?: number;
+  size?: number;
+  totalElements?: number;
+  totalPages?: number;
+};
+
 export type CarouselSlide = {
   createdAt?: string;
   id?: number;
@@ -841,6 +865,89 @@ export function deleteCarouselSlide(id: number) {
 export function getCarouselSlideImagePath(id: number, version?: number) {
   const query = version ? `?v=${version}` : '';
   return `/api/backend/api/admin/carousel-slides/${id}/image${query}`;
+}
+
+export function listNovidades(options: ListOptions = {}) {
+  const pagination = normalizePagination(options);
+
+  return apiRequest<NovidadePageResponse>(
+    `/api/admin/novidades${toQueryString(pagination)}`,
+  ).then((data) => {
+    const content = Array.isArray(data.content) ? data.content : [];
+
+    return {
+      items: content,
+      page: data.number ?? pagination.page,
+      size: data.size ?? pagination.size,
+      totalItems: data.totalElements ?? content.length,
+      totalPages: Math.max(1, data.totalPages ?? 1),
+    };
+  });
+}
+
+export async function listAllNovidades(pageSize = 100) {
+  const firstPage = await listNovidades({ page: 0, size: pageSize });
+
+  if (firstPage.totalPages <= 1) {
+    return firstPage.items;
+  }
+
+  const remainingPages = await Promise.all(
+    Array.from({ length: firstPage.totalPages - 1 }, (_, index) =>
+      listNovidades({ page: index + 1, size: pageSize }),
+    ),
+  );
+
+  return [firstPage, ...remainingPages].flatMap((result) => result.items);
+}
+
+export function getNovidade(id: number) {
+  return apiRequest<Novidade>(`/api/admin/novidades/${id}`);
+}
+
+export function createNovidade(payload: NovidadeRequest) {
+  return apiRequest<Novidade>('/api/admin/novidades', {
+    body: payload,
+    method: 'POST',
+  });
+}
+
+export function updateNovidade(id: number, payload: NovidadeRequest) {
+  return apiRequest<Novidade>(`/api/admin/novidades/${id}`, {
+    body: payload,
+    method: 'PUT',
+  });
+}
+
+export function deleteNovidade(id: number) {
+  return apiRequest<void>(`/api/admin/novidades/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+export function replaceNovidadeImage(id: number, image: File) {
+  const formData = new FormData();
+  formData.append('file', image);
+
+  return apiRequest<void>(`/api/admin/novidades/${id}/imagem`, {
+    body: formData,
+    method: 'PUT',
+  });
+}
+
+export function deleteNovidadeImage(id: number) {
+  return apiRequest<void>(`/api/admin/novidades/${id}/imagem`, {
+    method: 'DELETE',
+  });
+}
+
+/**
+ * A resposta do admin (Novidade) nao indica se ha imagem: o painel le-a pela rota publica
+ * e trata o erro do carregamento como "sem imagem".
+ */
+export function getNovidadeImagePath(id: number, version?: number) {
+  const query = version ? `?v=${version}` : '';
+  return `/api/backend/api/public/novidades/${id}/imagem${query}`;
 }
 
 export function listNotificacoes(options: ListOptions = {}) {

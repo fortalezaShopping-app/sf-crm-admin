@@ -12,6 +12,7 @@ import {
   Images,
   LayoutDashboard,
   LogOut,
+  Newspaper,
   Search,
   Settings,
   Store,
@@ -47,6 +48,7 @@ const navItems: NavItem[] = [
   { href: '/dashboard/lojas', icon: Store, label: 'Lojas' },
   { href: '/dashboard/eventos', icon: CalendarDays, label: 'Eventos' },
   { href: '/dashboard/carrossel', icon: Images, label: 'Carrossel' },
+  { href: '/dashboard/novidades', icon: Newspaper, label: 'Novidades' },
   { href: '/dashboard/comprovativos', icon: FileText, label: 'Talões' },
   { href: '/dashboard/recompensas', icon: Gift, label: 'Recompensas' },
   { href: '/dashboard/analytics', icon: BarChart3, label: 'Analytics' },
@@ -279,6 +281,7 @@ const searchTargets = [
   { aliases: ['loja', 'lojas'], href: '/dashboard/lojas' },
   { aliases: ['agenda', 'evento', 'eventos'], href: '/dashboard/eventos' },
   { aliases: ['carrossel', 'slide', 'slides'], href: '/dashboard/carrossel' },
+  { aliases: ['novidade', 'novidades', 'noticia', 'noticias'], href: '/dashboard/novidades' },
   {
     aliases: ['campanha', 'campanhas', 'destaques'],
     href: '/dashboard/notificacoes',

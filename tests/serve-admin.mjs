@@ -32,6 +32,7 @@ const generated = spawnSync(
 if (generated.status !== 0)
   throw new Error('OpenSSL is required for the isolated HTTPS test API.');
 let users, profile, notifications, invoices, highlights, validations, requests;
+let novidades, novidadeImages;
 let sessionBehavior, profileRequests;
 function reset() {
   sessionBehavior = {};
@@ -88,6 +89,23 @@ function reset() {
       createdAt: date,
     },
   ];
+  const day = 24 * 60 * 60 * 1000;
+  novidades = [
+    {
+      id: 1,
+      titulo: 'Workshop Mecofarma',
+      descricao: 'Rastreio gratuito de tensão arterial no piso 1.',
+      horario: new Date(Date.now() + 2 * day).toISOString(),
+      link: 'https://shoppingfortaleza.co.ao/workshop',
+    },
+    {
+      id: 2,
+      titulo: 'Feira de artesanato',
+      descricao: 'Artesãos de Luanda no átrio principal.',
+      horario: new Date(Date.now() - 5 * day).toISOString(),
+    },
+  ];
+  novidadeImages = new Set([1]);
   validations = new Map();
   requests = [];
 }
@@ -99,7 +117,8 @@ const server = https.createServer(
     const path = url.pathname;
     let raw = '';
     for await (const chunk of req) raw += chunk;
-    const body = raw ? JSON.parse(raw) : undefined;
+    const isJson = (req.headers['content-type'] ?? '').includes('json');
+    const body = raw && isJson ? JSON.parse(raw) : undefined;
     const json = (data, status = 200) => {
       res.writeHead(status, { 'Content-Type': 'application/json' });
       res.end(status === 204 ? undefined : JSON.stringify(data));
@@ -239,6 +258,47 @@ const server = https.createServer(
       const index = highlights.findIndex((h) => path.endsWith(`/${h.id}`));
       highlights[index] = { ...highlights[index], ...body };
       return json(highlights[index]);
+    }
+    if (path === '/api/admin/novidades') {
+      if (req.method === 'POST') {
+        const item = { ...body, id: Math.max(0, ...novidades.map((n) => n.id)) + 1 };
+        novidades.push(item);
+        return json(item, 201);
+      }
+      return page(novidades);
+    }
+    const novidadeMatch = path.match(/^\/api\/(admin|public)\/novidades\/(\d+)(\/imagem)?$/);
+    if (novidadeMatch) {
+      const id = Number(novidadeMatch[2]);
+      const index = novidades.findIndex((n) => n.id === id);
+      if (index < 0) return json({ message: 'Novidade nao encontrada.' }, 404);
+      if (novidadeMatch[3]) {
+        if (req.method === 'PUT') {
+          if (!(req.headers['content-type'] ?? '').startsWith('multipart/form-data') || !raw.includes('name="file"'))
+            return json({ message: 'O campo file e obrigatorio.' }, 400);
+          novidadeImages.add(id);
+          return json({}, 204);
+        }
+        if (req.method === 'DELETE') {
+          novidadeImages.delete(id);
+          return json({}, 204);
+        }
+        if (!novidadeImages.has(id)) return json({}, 404);
+        res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
+        return res.end(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="686" height="314"><rect width="686" height="314" fill="#5d6b4f"/><circle cx="560" cy="90" r="120" fill="#c9a25f"/></svg>',
+        );
+      }
+      if (req.method === 'PUT') {
+        novidades[index] = { ...body, id };
+        return json(novidades[index]);
+      }
+      if (req.method === 'DELETE') {
+        novidades.splice(index, 1);
+        novidadeImages.delete(id);
+        return json({}, 204);
+      }
+      return json(novidades[index]);
     }
     if (path === '/api/admin/invoices')
       return page(
