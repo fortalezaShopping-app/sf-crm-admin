@@ -10,6 +10,7 @@ import {
   getDashboardSummary,
   type DashboardSummary,
 } from '@/lib/api';
+import { FATURAS_ATIVAS } from '@/lib/features';
 
 import styles from './dashboard.module.css';
 
@@ -52,7 +53,14 @@ export function DashboardClient() {
 
   const metrics = [
     { label: 'Lojas ativas', value: state.summary?.activeStores },
-    { label: 'Transações pendentes', value: state.summary?.pendingInvoices },
+    ...(FATURAS_ATIVAS
+      ? [
+          {
+            label: 'Transações pendentes',
+            value: state.summary?.pendingInvoices,
+          },
+        ]
+      : []),
     { label: 'Recompensas', value: state.summary?.rewardsTotal },
     { label: 'Utilizadores', value: state.summary?.usersTotal },
   ];
@@ -97,7 +105,7 @@ export function DashboardClient() {
       ) : null}
 
       <section
-        className={styles.metricsGrid}
+        className={`${styles.metricsGrid} ${FATURAS_ATIVAS ? '' : styles.metricsGridThree}`}
         aria-label="Indicadores principais"
       >
         {metrics.map((metric) => (
@@ -110,68 +118,74 @@ export function DashboardClient() {
         ))}
       </section>
 
-      <section className={styles.chartsGrid}>
+      <section
+        className={`${styles.chartsGrid} ${FATURAS_ATIVAS ? '' : styles.chartsGridSingle}`}
+      >
         <VolumeChart
           data={state.summary?.volumeByPeriod ?? []}
           isLoading={state.isLoading}
         />
-        <ReceiptChart
-          data={state.summary?.receiptStatus}
-          isLoading={state.isLoading}
-        />
+        {FATURAS_ATIVAS ? (
+          <ReceiptChart
+            data={state.summary?.receiptStatus}
+            isLoading={state.isLoading}
+          />
+        ) : null}
       </section>
 
-      <section className={styles.activityCard}>
-        <header className={styles.activityHeader}>
-          <h2>Lojas com maior atividade</h2>
-          <Link href="/dashboard/comprovativos">Ver atividade completa</Link>
-        </header>
+      {FATURAS_ATIVAS ? (
+        <section className={styles.activityCard}>
+          <header className={styles.activityHeader}>
+            <h2>Lojas com maior atividade</h2>
+            <Link href="/dashboard/comprovativos">Ver atividade completa</Link>
+          </header>
 
-        <div className={styles.tableScroll}>
-          <table className={styles.activityTable}>
-            <thead>
-              <tr>
-                <th>Lojas</th>
-                <th>Categoria</th>
-                <th>Nº de Talões</th>
-                <th>Pontos totais</th>
-              </tr>
-            </thead>
-            <tbody>
-              {state.isLoading ? (
+          <div className={styles.tableScroll}>
+            <table className={styles.activityTable}>
+              <thead>
                 <tr>
-                  <td colSpan={4}>A carregar atividade...</td>
+                  <th>Lojas</th>
+                  <th>Categoria</th>
+                  <th>Nº de Talões</th>
+                  <th>Pontos totais</th>
                 </tr>
-              ) : state.summary?.topStores.length ? (
-                state.summary.topStores.map((store) => (
-                  <tr key={store.storeId ?? store.name}>
-                    <td>{store.name}</td>
-                    <td>{store.category}</td>
-                    <td>{formatCount(store.receiptCount)}</td>
-                    <td
-                      title={
-                        store.pointsTotal === undefined
-                          ? 'A API ainda não associa os pontos administrativos à loja.'
-                          : undefined
-                      }
-                    >
-                      {store.pointsTotal === undefined
-                        ? '—'
-                        : `${formatCount(store.pointsTotal)} pts`}
+              </thead>
+              <tbody>
+                {state.isLoading ? (
+                  <tr>
+                    <td colSpan={4}>A carregar atividade...</td>
+                  </tr>
+                ) : state.summary?.topStores.length ? (
+                  state.summary.topStores.map((store) => (
+                    <tr key={store.storeId ?? store.name}>
+                      <td>{store.name}</td>
+                      <td>{store.category}</td>
+                      <td>{formatCount(store.receiptCount)}</td>
+                      <td
+                        title={
+                          store.pointsTotal === undefined
+                            ? 'A API ainda não associa os pontos administrativos à loja.'
+                            : undefined
+                        }
+                      >
+                        {store.pointsTotal === undefined
+                          ? '—'
+                          : `${formatCount(store.pointsTotal)} pts`}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={4}>
+                      Sem atividade registada nos últimos 30 dias.
                     </td>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={4}>
-                    Sem atividade registada nos últimos 30 dias.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -310,17 +324,23 @@ function exportDashboardReport(summary: DashboardSummary) {
     ['Relatório', 'Visão geral - últimos 30 dias'],
     ['Indicador', 'Valor'],
     ['Lojas ativas', summary.activeStores],
-    ['Transações pendentes', summary.pendingInvoices],
+    ...(FATURAS_ATIVAS
+      ? [['Transações pendentes', summary.pendingInvoices]]
+      : []),
     ['Recompensas', summary.rewardsTotal],
     ['Utilizadores', summary.usersTotal],
-    [],
-    ['Loja', 'Categoria', 'Nº de Talões', 'Pontos totais'],
-    ...summary.topStores.map((store) => [
-      store.name,
-      store.category,
-      store.receiptCount,
-      store.pointsTotal ?? '',
-    ]),
+    ...(FATURAS_ATIVAS
+      ? [
+          [],
+          ['Loja', 'Categoria', 'Nº de Talões', 'Pontos totais'],
+          ...summary.topStores.map((store) => [
+            store.name,
+            store.category,
+            store.receiptCount,
+            store.pointsTotal ?? '',
+          ]),
+        ]
+      : []),
   ];
   const csv = rows.map((row) => row.map(toCsvCell).join(';')).join('\n');
   const url = URL.createObjectURL(

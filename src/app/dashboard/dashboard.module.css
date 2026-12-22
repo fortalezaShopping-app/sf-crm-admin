@@ -87,6 +87,12 @@
   gap: 24px;
 }
 
+@media (min-width: 1181px) {
+  .metricsGrid.metricsGridThree {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .metricCard {
   display: flex;
   min-height: 154px;
@@ -115,6 +121,10 @@
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(230px, 1.1fr);
   gap: 24px;
+}
+
+.chartsGrid.chartsGridSingle {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .chartCard,

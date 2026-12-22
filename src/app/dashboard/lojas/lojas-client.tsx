@@ -36,10 +36,8 @@ import {
   createLoja,
   deactivateLoja,
   getLoja,
-  getLojaInvoiceTemplatePath,
   listAllLojas,
   replaceLojaImage,
-  replaceLojaInvoiceTemplate,
   replaceLojaLogo,
   updateLoja,
   type Loja,
@@ -114,10 +112,6 @@ export function LojasClient() {
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const [logo, setLogo] = useState<File | null>(null);
   const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(null);
-  const [invoiceTemplate, setInvoiceTemplate] = useState<File | null>(null);
-  const [invoiceTemplatePreviewUrl, setInvoiceTemplatePreviewUrl] = useState<
-    string | null
-  >(null);
   const [mediaVersion, setMediaVersion] = useState(0);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -133,7 +127,6 @@ export function LojasClient() {
   const formRef = useRef<HTMLFormElement>(null);
   const imagePreviewRef = useRef<string | null>(null);
   const logoPreviewRef = useRef<string | null>(null);
-  const invoiceTemplatePreviewRef = useRef<string | null>(null);
 
   const loadLojas = useCallback(async (bypassCache = false) => {
     setIsLoading(true);
@@ -167,7 +160,6 @@ export function LojasClient() {
     () => () => {
       revokePreview(imagePreviewRef);
       revokePreview(logoPreviewRef);
-      revokePreview(invoiceTemplatePreviewRef);
     },
     [],
   );
@@ -246,12 +238,6 @@ export function LojasClient() {
           mediaUpdates.push(replaceLojaLogo(editingStoreId, logo));
         }
 
-        if (invoiceTemplate) {
-          mediaUpdates.push(
-            replaceLojaInvoiceTemplate(editingStoreId, invoiceTemplate),
-          );
-        }
-
         if (mediaUpdates.length > 0) {
           await Promise.all(mediaUpdates);
           setMediaVersion((current) => current + 1);
@@ -265,11 +251,7 @@ export function LojasClient() {
           throw new Error('Selecione a imagem principal da loja.');
         }
 
-        if (!invoiceTemplate) {
-          throw new Error('Selecione o modelo oficial de fatura da loja.');
-        }
-
-        await createLoja(payload, image, invoiceTemplate, logo ?? undefined);
+        await createLoja(payload, image, logo ?? undefined);
         resetForm();
         setPage(0);
         await loadLojas(true);
@@ -296,7 +278,6 @@ export function LojasClient() {
       setForm(toFormState(detail));
       setImageFile(null);
       setLogoFile(null);
-      setInvoiceTemplateFile(null);
       setIsEditorOpen(true);
     } catch (error) {
       setMessage(getErrorMessage(error));
@@ -321,20 +302,11 @@ export function LojasClient() {
     setLogoPreviewUrl(previewUrl);
   }
 
-  function setInvoiceTemplateFile(file: File | null) {
-    revokePreview(invoiceTemplatePreviewRef);
-    const previewUrl = file ? URL.createObjectURL(file) : null;
-    invoiceTemplatePreviewRef.current = previewUrl;
-    setInvoiceTemplate(file);
-    setInvoiceTemplatePreviewUrl(previewUrl);
-  }
-
   function resetForm() {
     setEditingStoreId(null);
     setForm(initialFormState);
     setImageFile(null);
     setLogoFile(null);
-    setInvoiceTemplateFile(null);
     setIsEditorOpen(false);
     formRef.current?.reset();
   }
@@ -510,7 +482,6 @@ export function LojasClient() {
                 <th>Loja</th>
                 <th>Localização</th>
                 <th>Status</th>
-                <th>Modelo fiscal</th>
                 <th>Descrição</th>
                 <th>Ação</th>
               </tr>
@@ -556,23 +527,6 @@ export function LojasClient() {
                       <span className={getStatusClassName(loja.estado)}>
                         {formatStatus(loja.estado)}
                       </span>
-                    </td>
-                    <td>
-                      {loja.id && loja.invoiceTemplateUrl ? (
-                        <a
-                          className={styles.templateLink}
-                          href={getLojaInvoiceTemplatePath(
-                            loja.id,
-                            mediaVersion,
-                          )}
-                          rel="noreferrer"
-                          target="_blank"
-                        >
-                          Ver modelo
-                        </a>
-                      ) : (
-                        <span className={styles.templateMissing}>Em falta</span>
-                      )}
                     </td>
                     <td>
                       <Button
@@ -631,7 +585,7 @@ export function LojasClient() {
                 ))
               ) : (
                 <tr>
-                  <td className={styles.emptyState} colSpan={7}>
+                  <td className={styles.emptyState} colSpan={6}>
                     {isLoading
                       ? 'A carregar lojas...'
                       : 'Nenhuma loja corresponde aos filtros.'}
@@ -689,22 +643,6 @@ export function LojasClient() {
                   version={mediaVersion}
                 />
                 <figcaption>Logotipo</figcaption>
-              </figure>
-              <figure>
-                <StoreImage
-                  available={Boolean(
-                    editingStoreId &&
-                    lojas.find((loja) => loja.id === editingStoreId)
-                      ?.invoiceTemplateUrl,
-                  )}
-                  id={editingStoreId ?? undefined}
-                  kind="invoice-template"
-                  name={form.nome}
-                  previewUrl={invoiceTemplatePreviewUrl}
-                  size="form"
-                  version={mediaVersion}
-                />
-                <figcaption>Modelo oficial de fatura</figcaption>
               </figure>
             </div>
 
@@ -938,25 +876,6 @@ export function LojasClient() {
                 </span>
               </label>
 
-              <label>
-                {editingStoreId
-                  ? 'Substituir modelo oficial de fatura'
-                  : 'Modelo oficial de fatura'}
-                <Input
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={(event) =>
-                    setInvoiceTemplateFile(event.target.files?.[0] ?? null)
-                  }
-                  required={!editingStoreId}
-                  type="file"
-                />
-                <span className="form-hint">
-                  {invoiceTemplate?.name ??
-                    (editingStoreId
-                      ? 'Mantenha vazio para preservar o modelo atual.'
-                      : 'Obrigatório para validar faturas desta loja.')}
-                </span>
-              </label>
 
               <div className="form-actions">
                 <Button variant="default" disabled={isSubmitting} type="submit">

@@ -508,18 +508,22 @@ export function getPublicLoja(id: number) {
 export function createLoja(
   payload: LojaRequest,
   image: File,
-  invoiceTemplate: File,
   logo?: File,
+  // Modelo de fatura fica opcional por agora; volta a ser usado quando a
+  // validação de faturas por loja for retomada.
+  invoiceTemplate?: File,
 ) {
   const formData = new FormData();
   const data = toStoreRequest(payload);
 
   formData.append('data', new Blob([JSON.stringify(data)], { type: 'application/json' }));
   formData.append('image', image);
-  formData.append('invoiceTemplate', invoiceTemplate);
-
   if (logo) {
     formData.append('logo', logo);
+  }
+
+  if (invoiceTemplate) {
+    formData.append('invoiceTemplate', invoiceTemplate);
   }
 
   return apiRequest<StoreResponse>('/api/admin/stores', {

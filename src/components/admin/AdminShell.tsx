@@ -29,6 +29,7 @@ import { Avatar } from './Workspace';
 import type { AdminSession } from '@/lib/admin-session';
 import { ADMIN_AUTH_EXPIRED_EVENT } from '@/lib/api';
 import { normalizeSearchText, withSearchQuery } from '@/lib/admin-search';
+import { FATURAS_ATIVAS } from '@/lib/features';
 
 import styles from './AdminShell.module.css';
 
@@ -43,7 +44,7 @@ type AdminShellProps = {
   initialSession: AdminSession;
 };
 
-const navItems: NavItem[] = [
+const allNavItems: NavItem[] = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/dashboard/lojas', icon: Store, label: 'Lojas' },
   { href: '/dashboard/eventos', icon: CalendarDays, label: 'Eventos' },
@@ -55,6 +56,10 @@ const navItems: NavItem[] = [
   { href: '/dashboard/notificacoes', icon: Bell, label: 'Notificações' },
   { href: '/dashboard/utilizadores', icon: Users, label: 'Utilizadores' },
 ];
+
+const navItems = allNavItems.filter(
+  (item) => FATURAS_ATIVAS || item.href !== '/dashboard/comprovativos',
+);
 
 export function AdminShell({
   children,
@@ -276,7 +281,7 @@ function getSearchTarget(query: string) {
   return withSearchQuery('/dashboard/pesquisa', trimmedQuery);
 }
 
-const searchTargets = [
+const allSearchTargets = [
   { aliases: ['dashboard', 'inicio', 'resumo'], href: '/dashboard' },
   { aliases: ['loja', 'lojas'], href: '/dashboard/lojas' },
   { aliases: ['agenda', 'evento', 'eventos'], href: '/dashboard/eventos' },
@@ -323,3 +328,7 @@ const searchTargets = [
     href: '/dashboard/configuracoes',
   },
 ] as const;
+
+const searchTargets = allSearchTargets.filter(
+  (target) => FATURAS_ATIVAS || target.href !== '/dashboard/comprovativos',
+);

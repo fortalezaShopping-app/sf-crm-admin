@@ -29,6 +29,7 @@ import {
   type Notificacao,
   type Utilizador,
 } from '@/lib/api';
+import { FATURAS_ATIVAS } from '@/lib/features';
 
 import styles from './pesquisa.module.css';
 
@@ -81,7 +82,7 @@ export function PesquisaClient() {
       listAllEventos(),
       listAllCarouselSlides(),
       listAllUtilizadores(),
-      listAllFaturas(),
+      FATURAS_ATIVAS ? listAllFaturas() : Promise.resolve([]),
       listAllNotificacoes(),
     ]).then((results) => {
       if (!isActive) {
@@ -124,7 +125,9 @@ export function PesquisaClient() {
           <p>
             {query.trim()
               ? `Resultados encontrados para “${query.trim()}”.`
-              : 'Pesquise lojas, utilizadores, eventos, faturas e comunicações.'}
+              : FATURAS_ATIVAS
+                ? 'Pesquise lojas, utilizadores, eventos, faturas e comunicações.'
+                : 'Pesquise lojas, utilizadores, eventos e comunicações.'}
           </p>
         </div>
         {query.trim() ? (
@@ -152,7 +155,11 @@ export function PesquisaClient() {
           <div className={styles.emptyState}>
             <Search aria-hidden size={28} strokeWidth={1.5} />
             <strong>Nenhum resultado encontrado</strong>
-            <span>Experimente o nome, email, NIF ou número da fatura.</span>
+            <span>
+              {FATURAS_ATIVAS
+                ? 'Experimente o nome, email, NIF ou número da fatura.'
+                : 'Experimente o nome, email ou NIF.'}
+            </span>
           </div>
         ) : (
           sections

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { FATURAS_ATIVAS } from '../../src/lib/features';
+
 for (const width of [1440, 390]) {
   test(`shared controls preserve older pages and editors at ${width}`, async ({
     page,
@@ -248,7 +250,7 @@ for (const width of [1440, 390]) {
     for (const [path, title] of [
       ['utilizadores', 'Gestão de utilizadores'],
       ['notificacoes', 'Notificações e campanhas'],
-      ['comprovativos', 'Talões'],
+      ...(FATURAS_ATIVAS ? [['comprovativos', 'Talões']] : []),
       ['recompensas', 'Recompensas'],
       ['configuracoes', 'Definições'],
       ['perfil', 'Perfil'],
@@ -375,9 +377,23 @@ test('notifications and highlights use real supported mutations', async ({
   ).toBeVisible();
 });
 
+test('invoices are hidden while FATURAS_ATIVAS is off', async ({ page }) => {
+  test.skip(FATURAS_ATIVAS, 'Faturas ativas.');
+  await page.goto('/dashboard');
+  await expect(
+    page.getByRole('heading', { name: 'Visão geral', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Talões' })).toHaveCount(0);
+  await expect(page.getByText('Transações pendentes')).toHaveCount(0);
+  await expect(page.getByText('Lojas com maior atividade')).toHaveCount(0);
+  await page.goto('/dashboard/comprovativos');
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
 test('invoices: preview, rejection reason and explicit approval', async ({
   page,
 }) => {
+  test.skip(!FATURAS_ATIVAS, 'Faturas suspensas (FATURAS_ATIVAS = false).');
   await page.goto('/dashboard/comprovativos');
   await page.getByRole('button', { name: 'Ampliar fatura' }).click();
   await expect(page.getByRole('dialog').getByRole('img')).toBeVisible();

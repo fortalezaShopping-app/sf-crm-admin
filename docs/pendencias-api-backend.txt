@@ -71,6 +71,10 @@ PRIORIDADE 2 - COMPLETAR OS DADOS E FLUXOS DAS TELAS
 - Criar fluxo para solicitar informacao a loja, receber resposta e consultar historico.
 - Manter separadas a confirmacao de compra por QR e a validacao de faturas;
   documentar quais os estados em que cada acao pode ocorrer.
+- (22/12/2026) Tornar opcional o "invoiceTemplate" no POST /api/admin/stores.
+  O contrato ainda o marca como obrigatorio, mas o painel deixou de o pedir
+  ao criar lojas ate a validacao de faturas por loja ser retomada. O modelo
+  continua a poder ser enviado depois via PUT /api/admin/stores/{id}/invoice-template.
 
 7. DESTAQUES E CONTEUDO DA APP
 - O CRUD de /api/admin/store-content ja existe. Documentar os valores aceites

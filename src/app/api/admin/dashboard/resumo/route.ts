@@ -4,6 +4,7 @@ import type {
   DashboardSummary,
   Loja,
 } from '@/lib/api';
+import { FATURAS_ATIVAS } from '@/lib/features';
 import { backendRequest, BackendApiError } from '@/lib/server-backend';
 import { getAdminToken, getAuthenticatedBackofficeSession } from '@/lib/server-auth';
 
@@ -79,22 +80,13 @@ export async function GET() {
     ] = await Promise.all([
       backendRequest<StorePage>(`/api/admin/stores?page=0&size=${SUMMARY_FETCH_SIZE}`, { token }),
       getUsersTotal(token),
-      getPageOrEmpty<AdminInvoiceResponse>(
+      getInvoicePage(
         `/api/admin/invoices?page=0&size=${SUMMARY_FETCH_SIZE}&sort=invoiceDate,desc`,
         token,
       ),
-      getPageOrEmpty<AdminInvoiceResponse>(
-        '/api/admin/invoices?status=PENDING&page=0&size=1',
-        token,
-      ),
-      getPageOrEmpty<AdminInvoiceResponse>(
-        '/api/admin/invoices?status=APPROVED&page=0&size=1',
-        token,
-      ),
-      getPageOrEmpty<AdminInvoiceResponse>(
-        '/api/admin/invoices?status=REJECTED&page=0&size=1',
-        token,
-      ),
+      getInvoicePage('/api/admin/invoices?status=PENDING&page=0&size=1', token),
+      getInvoicePage('/api/admin/invoices?status=APPROVED&page=0&size=1', token),
+      getInvoicePage('/api/admin/invoices?status=REJECTED&page=0&size=1', token),
       getPageOrEmpty<unknown>('/api/admin/loyalty/rewards?page=0&size=1', token),
       getPageOrEmpty<TransactionResponse>(
         `/api/admin/loyalty/transactions?page=0&size=${SUMMARY_FETCH_SIZE}&sort=createdAt,desc`,
@@ -139,6 +131,16 @@ export async function GET() {
       { status: 500 },
     );
   }
+}
+
+// Enquanto as faturas estão suspensas, o resumo não as pede ao backend.
+function getInvoicePage(path: string, token: string) {
+  return FATURAS_ATIVAS
+    ? getPageOrEmpty<AdminInvoiceResponse>(path, token)
+    : Promise.resolve<PageResponse<AdminInvoiceResponse>>({
+        content: [],
+        totalElements: 0,
+      });
 }
 
 async function getPageOrEmpty<T>(path: string, token: string): Promise<PageResponse<T>> {
